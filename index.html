@@ -2460,7 +2460,7 @@ function livroCarregarDoc(){
   if(!window.pdfjsLib)return Promise.reject(new Error("leitor de PDF não carregou"));
   var candidatos=LIVRO_PDF_CANDIDATOS.slice();
   function tentar(){
-    if(!candidatos.length)return Promise.reject(new Error("PDF do livro não encontrado"));
+    if(!candidatos.length)return tentarPartes();
     var url=candidatos.shift();
     var tarefa=pdfjsLib.getDocument({url:url,disableAutoFetch:true});
     tarefa.onProgress=function(p){
@@ -2473,6 +2473,31 @@ function livroCarregarDoc(){
       if(btn)btn.setAttribute("href",url);
       return doc;
     },function(){return tentar()});
+  }
+  function tentarPartes(){
+    var nomes=["livro-parte-000.txt", "livro-parte-001.txt", "livro-parte-002.txt", "livro-parte-003.txt", "livro-parte-004.txt", "livro-parte-005.txt", "livro-parte-006.txt", "livro-parte-007.txt", "livro-parte-008.txt", "livro-parte-009.txt", "livro-parte-010.txt", "livro-parte-011.txt", "livro-parte-012.txt", "livro-parte-013.txt", "livro-parte-014.txt", "livro-parte-015.txt", "livro-parte-016.txt", "livro-parte-017.txt", "livro-parte-018.txt", "livro-parte-019.txt", "livro-parte-020.txt", "livro-parte-021.txt", "livro-parte-022.txt", "livro-parte-023.txt", "livro-parte-024.txt", "livro-parte-025.txt", "livro-parte-026.txt", "livro-parte-027.txt", "livro-parte-028.txt", "livro-parte-029.txt", "livro-parte-030.txt", "livro-parte-031.txt", "livro-parte-032.txt", "livro-parte-033.txt", "livro-parte-034.txt", "livro-parte-035.txt", "livro-parte-036.txt", "livro-parte-037.txt", "livro-parte-038.txt", "livro-parte-039.txt", "livro-parte-040.txt", "livro-parte-041.txt", "livro-parte-042.txt", "livro-parte-043.txt", "livro-parte-044.txt", "livro-parte-045.txt", "livro-parte-046.txt", "livro-parte-047.txt", "livro-parte-048.txt", "livro-parte-049.txt", "livro-parte-050.txt", "livro-parte-051.txt", "livro-parte-052.txt", "livro-parte-053.txt", "livro-parte-054.txt", "livro-parte-055.txt", "livro-parte-056.txt", "livro-parte-057.txt", "livro-parte-058.txt", "livro-parte-059.txt", "livro-parte-060.txt", "livro-parte-061.txt", "livro-parte-062.txt", "livro-parte-063.txt", "livro-parte-064.txt", "livro-parte-065.txt", "livro-parte-066.txt", "livro-parte-067.txt", "livro-parte-068.txt", "livro-parte-069.txt", "livro-parte-070.txt", "livro-parte-071.txt"];
+    livroMsg("Abrindo o livro…");
+    return Promise.all(nomes.map(function(nome){
+      return fetch(nome).then(function(r){
+        if(!r.ok)throw new Error("parte do livro não encontrada");
+        return r.text();
+      });
+    })).then(function(partes){
+      var bin=atob(partes.join("").replace(/\s/g,""));
+      var bytes=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      var tarefa=pdfjsLib.getDocument({data:bytes});
+      return tarefa.promise.then(function(doc){
+        livroDoc=doc;
+        livroCapaDoPdf();
+        var btn=document.getElementById("livro-baixar");
+        if(btn){
+          btn.setAttribute("href",URL.createObjectURL(new Blob([bytes],{type:"application/pdf"})));
+          btn.setAttribute("download",LIVRO_PDF_NOME);
+        }
+        return doc;
+      });
+    });
   }
   livroDocTarefa=tentar().catch(function(e){livroDocTarefa=null;throw e});
   return livroDocTarefa;
